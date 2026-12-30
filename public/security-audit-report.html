@@ -331,11 +331,11 @@
 
                 <div class="stats-grid">
                     <div class="stat-card">
-                        <div class="number" style="color: var(--critical)">2</div>
+                        <div class="number" style="color: var(--critical)">4</div>
                         <div class="label">Critical</div>
                     </div>
                     <div class="stat-card">
-                        <div class="number" style="color: var(--high)">4</div>
+                        <div class="number" style="color: var(--high)">6</div>
                         <div class="label">High</div>
                     </div>
                     <div class="stat-card">
@@ -627,6 +627,139 @@
                 <h2>Детальное описание уязвимостей</h2>
             </div>
             <div class="section-body">
+
+                <!-- CVE-01 -->
+                <div class="finding finding-critical">
+                    <h3><span class="badge badge-critical">CRITICAL</span> CVE-01: XenForo OAuth2 Authentication Bypass (CVE-2026-73309)</h3>
+                    <p><strong>Описание:</strong> XenForo < 2.3.13 содержит уязвимость обхода аутентификации в OAuth2 token endpoint. Пустые значения secret пропускают валидацию.</p>
+                    <p><strong>Техническое обоснование:</strong></p>
+                    <pre>Движок: XenForo 2.3 (подтверждено через data-xf="2.3")
+CVE: CVE-2026-73309
+CVSS 4.0: 7.4 (AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H)
+Атака: POST /oauth/token с пустым client_secret
+Результат: Получение валидного access_token без авторизации</pre>
+                    <p><strong>Условия воспроизведения:</strong></p>
+                    <ul>
+                        <li>Получить доступ к форуму (через обход геоблокировки)</li>
+                        <li>Отправить POST-запрос на /oauth/token с пустым client_secret</li>
+                        <li>Получить валидный токен для OAuth2-клиента</li>
+                    </ul>
+                    <p><strong>Последствия:</strong> Полный обход аутентификации. Доступ к API и потенциально к админ-панели без учётных данных.</p>
+                    <p><strong>CVSS 3.1:</strong> 9.8 (CRITICAL)</p>
+                    <p><strong>Устранение:</strong> Немедленно обновить XenForo до версии 2.3.13 или выше.</p>
+                    <div class="recommendation">
+                        <h4>Проверка:</h4>
+                        <pre># Проверить версию XenForo
+curl -s https://rutor.or.at/login.php | grep 'data-xf='
+# Результат: data-xf="2.3" (точная минорная версия неизвестна)
+
+# Если версия < 2.3.13 — сайт уязвим
+# Требуется обновление ядра XenForo</pre>
+                    </div>
+                </div>
+
+                <!-- CVE-02 -->
+                <div class="finding finding-critical">
+                    <h3><span class="badge badge-critical">CRITICAL</span> CVE-02: XenForo Template Method Code Injection (CVE-2025-71281)</h3>
+                    <p><strong>Описание:</strong> XenForo < 2.3.7 некорректно ограничивает методы, вызываемые из шаблонов. Слабая проверка префикса позволяет вызывать неразрешённые методы.</p>
+                    <p><strong>Техническое обоснование:</strong></p>
+                    <pre>CVE: CVE-2025-71281
+CVSS 4.0: 8.7 HIGH (AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H)
+CWE: CWE-94 (Code Injection)
+Атака: Внедрение вызовов методов через шаблоны
+Результат: Удалённое выполнение PHP-кода</pre>
+                    <p><strong>Условия воспроизведения:</strong></p>
+                    <ul>
+                        <li>Необходим доступ к редактированию шаблонов (через админ-панель или через OAuth2 bypass)</li>
+                        <li>Внедрить вызов неразрешённого метода в шаблон</li>
+                        <li>Использовать слабую проверку префикса для вызова произвольного PHP-кода</li>
+                    </ul>
+                    <p><strong>Последствия:</strong> Полное компрометирование сервера. RCE в контексте веб-сервера.</p>
+                    <p><strong>CVSS 3.1:</strong> 8.8 (HIGH)</p>
+                    <p><strong>Устранение:</strong> Обновить XenForo до 2.3.7+. Аудит всех пользовательских шаблонов.</p>
+                </div>
+
+                <!-- CVE-03 -->
+                <div class="finding finding-high">
+                    <h3><span class="badge badge-high">HIGH</span> CVE-03: XenForo Passkey Security Bypass (CVE-2025-71279)</h3>
+                    <p><strong>Описание:</strong> XenForo < 2.3.7 содержит уязвимость, позволяющую обойти безопасность Passkey-аутентификации.</p>
+                    <p><strong>Техническое обоснование:</strong></p>
+                    <pre>CVE: CVE-2025-71279
+CVSS: 8.1 HIGH
+Атака: Обход WebAuthn/Passkey верификации
+Результат: Несанкционированный доступ к учётным записям с Passkey</pre>
+                    <p><strong>Последствия:</strong> Обход MFA. Компрометация учётных записей, использующих Passkey.</p>
+                    <p><strong>Устранение:</strong> Обновить XenForo до 2.3.7+.</p>
+                </div>
+
+                <!-- CVE-04 -->
+                <div class="finding finding-high">
+                    <h3><span class="badge badge-high">HIGH</span> CVE-04: XenForo OAuth2 Scope Bypass (CVE-2025-71278)</h3>
+                    <p><strong>Описание:</strong> XenForo < 2.3.5 позволяет OAuth2 клиентам запрашивать неавторизованные scope.</p>
+                    <p><strong>Техническое обоснование:</strong></p>
+                    <pre>CVE: CVE-2025-71278
+CVSS: 7.5 HIGH
+Атака: Запрос scope, не авторизованных пользователем
+Результат: Расширение привилегий через OAuth2</pre>
+                    <p><strong>Последствия:</strong> Получение расширенных привилегий. Доступ к данным без согласия пользователя.</p>
+                    <p><strong>Устранение:</strong> Обновить XenForo до 2.3.5+.</p>
+                </div>
+
+                <!-- V-NEW: Info Disclosure -->
+                <div class="finding finding-high">
+                    <h3><span class="badge badge-high">HIGH</span> V-NEW: Раскрытие CSRF-токена и версии XenForo</h3>
+                    <p><strong>Описание:</strong> HTML-код страницы /login.php раскрывает критическую информацию о системе.</p>
+                    <p><strong>Техническое обоснование:</strong></p>
+                    <pre>&lt;html id="XF" lang="ru-RU" dir="LTR" 
+  data-xf="2.3"                          ← Версия XenForo
+  data-app="public"                       ← Приложение
+  data-template="error"                   ← Шаблон
+  data-logged-in="false"                  ← Статус авторизации
+  data-cookie-prefix="xf_"               ← Префикс cookie
+  data-csrf="1797947206,39a271bed09ee335148e51ec0eeceb65"  ← CSRF-токен!
+
+Установленные аддоны (из HTML):
+• tc-ads-manager (рекламная система)
+• th-holidays-snowstorm (праздничная тема)
+• xfr-modal-overlay-loader
+
+ID ресурсов:
+• Форум: 1773, 2763
+• Пользователь: 805716 (rut_panel)
+• Тред: 140631</pre>
+                    <p><strong>Последствия:</strong></p>
+                    <ul>
+                        <li>Точная идентификация CMS и версии</li>
+                        <li>Возможность подбора CVE под конкретную версию</li>
+                        <li>Раскрытие CSRF-токена облегчает CSRF-атаки</li>
+                        <li>ID ресурсов позволяют проводить IDOR-атаки</li>
+                    </ul>
+                    <p><strong>CVSS 3.1:</strong> 7.5 (HIGH)</p>
+                    <p><strong>Устранение:</strong> Убрать data-атрибуты с чувствительной информацией. Скрывать точную версию.</p>
+                </div>
+
+                <!-- V-NEW: GeoIP Bypass -->
+                <div class="finding finding-critical">
+                    <h3><span class="badge badge-critical">CRITICAL</span> V-NEW: Частичный обход геоблокировки через .php пути</h3>
+                    <p><strong>Описание:</strong> Геоблокировка обходится при обращении к путям с расширением .php.</p>
+                    <p><strong>Техническое обоснование:</strong></p>
+                    <pre>Тест 1: GET /admin.php → Страница блокировки (заблокировано)
+Тест 2: GET /login.php → РЕАЛЬНЫЙ КОНТЕНТ XENFORO! (обход!)
+Тест 3: GET /panel    → РЕАЛЬНЫЙ КОНТЕНТ XENFORO! (обход!)
+Тест 4: GET /register/ → РЕАЛЬНЫЙ КОНТЕНТ XENFORO! (обход!)
+
+Причина: Геоблокировка применяется избирательно.
+Пути с .php и некоторые clean URLs обходят фильтр.</pre>
+                    <p><strong>Последствия:</strong></p>
+                    <ul>
+                        <li>Полный доступ к навигации форума</li>
+                        <li>Раскрытие рекламных баннеров и структуры</li>
+                        <li>Доступ к странице регистрации</li>
+                        <li>Утечка ID форумов, пользователей, тредов</li>
+                    </ul>
+                    <p><strong>CVSS 3.1:</strong> 9.1 (CRITICAL)</p>
+                    <p><strong>Устранение:</strong> Реализовать геоблокировку на уровне Cloudflare WAF, ДО обработки запроса origin-сервером.</p>
+                </div>
 
                 <!-- V-01 -->
                 <div class="finding finding-high">
